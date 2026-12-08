@@ -1,0 +1,21 @@
+#!/bin/sh
+# win+Shift+Z: bring a minimized window back to the current workspace.
+# Minimized windows live on the hidden workspace special:minimized.
+# One minimized window — restore it right away; several — pick one in rofi.
+
+list=$(hyprctl clients -j | jq -r \
+    '.[] | select(.workspace.name == "special:minimized") | "\(.address)\t\(.class): \(.title)"')
+
+[ -z "$list" ] && { notify-send "No minimized windows"; exit 0; }
+
+if [ "$(printf '%s\n' "$list" | wc -l)" -eq 1 ]; then
+    addr=$(printf '%s' "$list" | cut -f1)
+else
+    pick=$(printf '%s\n' "$list" | cut -f2 | rofi -dmenu -i -p "Restore") || exit 0
+    addr=$(printf '%s\n' "$list" | awk -F'\t' -v p="$pick" '$2 == p { print $1; exit }')
+fi
+[ -z "$addr" ] && exit 0
+
+ws=$(hyprctl activeworkspace -j | jq -r '.id')
+hyprctl dispatch "hl.dsp.window.move({ workspace = '$ws', window = 'address:$addr' })" >/dev/null
+hyprctl dispatch "hl.dsp.focus({ window = 'address:$addr' })" >/dev/null

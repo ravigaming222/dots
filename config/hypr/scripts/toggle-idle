@@ -1,0 +1,16 @@
+#!/bin/sh
+# win+Ctrl+I: turn auto-lock (hypridle) on/off.
+# Starts hypridle with this repo's config (~/.config/hypr/hypridle.conf).
+CONF="$HOME/.config/hypr/hypridle.conf"
+
+if pgrep -x hypridle >/dev/null; then
+    pkill -x hypridle
+    notify-send "Auto-lock" "Off — the screen will stay on"
+else
+    uwsm-app -- hypridle -c "$CONF" >/dev/null 2>&1 &
+    notify-send "Auto-lock" "On"
+fi
+
+# Refresh the idle indicator in waybar (if it's running)
+pkill -RTMIN+9 waybar 2>/dev/null
+true

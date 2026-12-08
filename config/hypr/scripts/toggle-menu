@@ -1,0 +1,12 @@
+#!/bin/sh
+# Open a kitty window titled $1 running $2..., or close it if it's already open.
+# Used by waybar buttons (the binds do the same thing in Lua, see binds.lua).
+#   toggle-menu wlctl wlctl
+#   toggle-menu bluetooth bluetui
+title=$1; shift
+
+if hyprctl clients -j | jq -e --arg t "$title" 'any(.[]; .title == $t)' >/dev/null; then
+    hyprctl dispatch "hl.dsp.window.close({ window = 'title:^$title\$' })" >/dev/null
+else
+    uwsm-app -- kitty --title "$title" -e "$@"
+fi

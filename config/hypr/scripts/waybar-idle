@@ -1,0 +1,9 @@
+#!/bin/sh
+# Auto-lock indicator for waybar.
+# Empty while hypridle is running; an icon when auto-lock is off.
+# Refreshed by the RTMIN+9 signal from scripts/toggle-idle.
+if pgrep -x hypridle >/dev/null; then
+    echo '{"text": ""}'
+else
+    echo '{"text": "󰅶", "tooltip": "Auto-lock is off", "class": "off"}'
+fi

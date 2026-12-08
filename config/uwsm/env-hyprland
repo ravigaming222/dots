@@ -1,0 +1,11 @@
+# Read by uwsm before Hyprland starts. Log out and back in after changes.
+
+export HYPRCURSOR_SIZE=24
+export PATH="$HOME/.local/bin:$PATH"
+
+# Hybrid NVIDIA + AMD laptop: render on NVIDIA, AMD drives the USB-C port.
+# The two names come from a udev rule (install.sh writes it on hybrid machines).
+# Only set when both exist, otherwise aquamarine gets bad paths and Hyprland won't start.
+if [ -e /dev/dri/nvidia-dgpu ] && [ -e /dev/dri/amd-igpu ]; then
+    export AQ_DRM_DEVICES=/dev/dri/nvidia-dgpu:/dev/dri/amd-igpu
+fi

@@ -1,0 +1,12 @@
+#!/bin/sh
+# win+Shift+S: select a region -> save it to a folder AND copy it to the clipboard.
+DIR="$(xdg-user-dir PICTURES)/Screenshots"
+FILE="$DIR/$(date +%Y-%m-%d_%H-%M-%S).png"
+mkdir -p "$DIR"
+
+# slurp: select a region with the mouse (Esc cancels — then exit quietly)
+AREA=$(slurp) || exit 0
+
+grim -g "$AREA" "$FILE" &&
+    wl-copy --type image/png < "$FILE" &&
+    notify-send -i "$FILE" "Screenshot" "Saved and copied: ${FILE##*/}"

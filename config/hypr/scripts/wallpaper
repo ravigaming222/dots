@@ -1,0 +1,61 @@
+#!/bin/bash
+# Wallpaper: set, remember, restore after reboot.
+#   wallpaper set <file>  — set a wallpaper and remember it (called by wallPicker)
+#   wallpaper sync        — remember whatever is on screen now (after a theme switch)
+#   wallpaper restore     — on login: wait for awww-daemon and restore the remembered one
+#
+# We store the file path in ~/.local/state/wallpaper — independent of monitor names
+# (the USB-C monitor is sometimes DP-1, sometimes DP-9, which broke awww's own cache).
+
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper"
+LOCK_LINK="$HOME/.config/symphony/current/wallpaper" # hyprlock takes its wallpaper from here
+TRANSITION=(--transition-type center --transition-pos bottom --transition-fps 120
+            --transition-duration 1 --transition-bezier 0.25,0.1,0.25,1.0)
+
+# Wait until awww-daemon answers (up to ~10 s).
+# wait_daemon start — also start it if it isn't running (for set/sync).
+# Without an argument — only wait (restore: autostart.lua starts the daemon,
+# otherwise we could accidentally spawn a second instance).
+wait_daemon() {
+    awww query &>/dev/null && return 0
+    if [[ $1 == start ]] && ! pgrep -x awww-daemon >/dev/null; then
+        uwsm-app -- awww-daemon --format xrgb &
+    fi
+    for _ in $(seq 100); do
+        awww query &>/dev/null && return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+save() {
+    mkdir -p "$(dirname "$STATE")"
+    printf '%s\n' "$1" > "$STATE"
+    ln -sf "$1" "$LOCK_LINK"
+}
+
+case "$1" in
+    set)
+        [[ -f $2 ]] || { echo "no such file: $2" >&2; exit 1; }
+        wait_daemon start || exit 1
+        awww img "$2" "${TRANSITION[@]}"
+        save "$2"
+        ;;
+    sync)
+        wait_daemon start || exit 1
+        cur=$(awww query | sed -n 's/.*currently displaying: image: //p' | head -1)
+        [[ -f $cur ]] && save "$cur"
+        ;;
+    restore)
+        wall=$(cat "$STATE" 2>/dev/null)
+        # nothing saved (or the file was deleted) — use the current theme's wallpaper
+        [[ -f $wall ]] || wall=$(readlink -f "$LOCK_LINK")
+        [[ -f $wall ]] || exit 0
+        wait_daemon || exit 1
+        awww img "$wall" --transition-type none
+        ;;
+    *)
+        echo "usage: wallpaper set <file> | sync | restore" >&2
+        exit 1
+        ;;
+esac

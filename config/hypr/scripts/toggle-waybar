@@ -1,0 +1,9 @@
+#!/bin/sh
+# win+Shift+Space: show/hide waybar.
+# Kill the whole process (instead of hiding it) so a hidden waybar uses no RAM.
+if pgrep -x waybar >/dev/null; then
+    pkill -x waybar
+else
+    W="$HOME/.config/waybar"
+    uwsm-app -- waybar -c "$W/config.jsonc" -s "$W/style.css" >/dev/null 2>&1 &
+fi

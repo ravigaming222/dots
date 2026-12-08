@@ -1,0 +1,15 @@
+#!/bin/sh
+# Switch theme via the Symphony engine + remember the new theme's wallpaper,
+# so that exactly this wallpaper is restored after reboot (see scripts/wallpaper).
+#   theme switch   — pick a theme (win+Ctrl+Shift+Space, right-click the waybar logo)
+#   theme browse   — theme browser in a terminal (win+Alt+I)
+SYMPHONY="$HOME/.local/share/symphony/symphony"
+WALL="$HOME/.config/hypr/scripts/wallpaper"
+
+case "$1" in
+    switch) "$SYMPHONY" switch ;;
+    browse) "$SYMPHONY" browse ;;
+    *) echo "usage: theme switch | browse" >&2; exit 1 ;;
+esac
+
+"$WALL" sync

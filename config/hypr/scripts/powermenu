@@ -1,0 +1,13 @@
+#!/bin/sh
+# win+Esc: power menu. Styling is the old Symphony rofi config.
+# Actions are called directly, without a chain of other scripts.
+choice=$(printf 'Shutdown\nReboot\nSuspend\nLogout\nLock' \
+    | rofi -dmenu -p "" -config "$HOME/.config/rofi/custom-rofi/config-powermenu.rasi")
+
+case "$choice" in
+    Shutdown) systemctl poweroff ;;
+    Reboot)   systemctl reboot ;;
+    Suspend)  systemctl suspend ;;
+    Logout)   uwsm stop ;;
+    Lock)     loginctl lock-session ;;  # hypridle catches this and starts hyprlock
+esac

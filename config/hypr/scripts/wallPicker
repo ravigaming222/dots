@@ -1,0 +1,40 @@
+#!/bin/bash
+# win+Alt+Space: wallpaper picker (wallpaper only, the theme stays the same).
+# Sources: ~/Wallpapers + wallpapers of all Symphony themes (~/.config/symphony/themes/*/backgrounds).
+# Menu labels: "theme/file" for theme wallpapers, just "file" for ~/Wallpapers.
+
+user_dir="$HOME/Wallpapers"
+themes_dir="$HOME/.config/symphony/themes"
+
+declare -A path_of   # menu label -> full path to the image
+images=( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' -o -iname '*.webp' )
+
+if [[ -d $user_dir ]]; then
+    while IFS= read -r -d '' wp; do
+        path_of["${wp##*/}"]="$wp"
+    done < <(find "$user_dir" -type f \( "${images[@]}" \) -print0)
+fi
+
+while IFS= read -r -d '' wp; do
+    theme=${wp#"$themes_dir/"}; theme=${theme%%/*}
+    path_of["$theme/${wp##*/}"]="$wp"
+done < <(find "$themes_dir" -path '*/backgrounds/*' -type f \( "${images[@]}" \) -print0)
+
+if (( ${#path_of[@]} == 0 )); then
+    notify-send "No wallpapers found" "Put some images into ~/Wallpapers"
+    exit 1
+fi
+
+# Menu with previews: "label\0icon\x1fpath"
+choice=$(for label in "${!path_of[@]}"; do
+    printf '%s\x00icon\x1f%s\n' "$label" "${path_of[$label]}"
+done | sort | rofi -i -dmenu -p "" -config ~/.config/rofi/custom-rofi/config-wallpaper.rasi)
+[[ -z $choice ]] && exit 0
+
+wp=${path_of[$choice]}
+[[ -f $wp ]] || exit 1
+
+# set it and remember it (survives reboot), see scripts/wallpaper
+"$HOME/.config/hypr/scripts/wallpaper" set "$wp" || exit 1
+
+notify-send -i "$wp" "Wallpaper" "$choice"
